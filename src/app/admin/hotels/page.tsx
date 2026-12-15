@@ -35,7 +35,16 @@ interface Hotel {
     wifi: number;
     included_breakfast: number;
     included_travel_tax: number;
+    /** Плашка «Безопасное и гигиеничное проживание» на сайте. */
+    safe_stays?: number;
     book_url: string | null;
+    slug?: string | null;
+    description_tk?: string | null; description_en?: string | null; description_ru?: string | null;
+    tripadvisor_url?: string | null;
+    tripadvisor_rating?: number | string | null;
+    tripadvisor_reviews?: number | string | null;
+    /** Фото страницы отеля. undefined — ещё не загружали (подгружаются при раскрытии). */
+    gallery?: { id: number; image: string }[];
     /** Ещё не сохранён — id в базе нет. */
     isNew?: boolean;
     /** Выбранный в форме файл, до отправки. */
@@ -58,7 +67,7 @@ const LANGS: { code: Lang; label: string }[] = [
 
 type FlagKey =
     | 'breakfast' | 'kids_play_area' | 'parking' | 'wifi'
-    | 'included_breakfast' | 'included_travel_tax';
+    | 'included_breakfast' | 'included_travel_tax' | 'safe_stays';
 
 const AMENITIES: { key: FlagKey; labelKey: 'hotels.breakfast' | 'hotels.kidsPlayArea' | 'hotels.parking' | 'hotels.wifi' }[] = [
     { key: 'breakfast', labelKey: 'hotels.breakfast' },
@@ -74,6 +83,9 @@ const INCLUDED: { key: FlagKey; labelKey: 'hotels.breakfast' | 'hotels.travelTax
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
+/** Адрес сайта — для ссылки «Открыть страницу отеля». */
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sayodatravel.com').replace(/\/+$/, '');
+
 const emptyItem = (order: number): Hotel => ({
     id: -Date.now(),
     city_id: null,
@@ -84,7 +96,12 @@ const emptyItem = (order: number): Hotel => ({
     stars: null,
     breakfast: 0, kids_play_area: 0, parking: 0, wifi: 0,
     included_breakfast: 0, included_travel_tax: 0,
+    safe_stays: 0,
     book_url: '',
+    slug: '',
+    description_tk: '', description_en: '', description_ru: '',
+    tripadvisor_url: '', tripadvisor_rating: '', tripadvisor_reviews: '',
+    gallery: [],
     isNew: true,
     file: null,
 });
@@ -112,6 +129,7 @@ const Hotels = () => {
     const [busyId, setBusyId] = useState<number | null>(null);
     const [message, setMessage] = useState<{ id: number; text: string; ok: boolean } | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [uploadingId, setUploadingId] = useState<number | null>(null);
     const router = useRouter();
 
     const token = () => localStorage.getItem('auth_token');
@@ -169,6 +187,13 @@ const Hotels = () => {
             });
             form.append('stars', item.stars ? String(item.stars) : '');
             form.append('book_url', item.book_url ?? '');
+            form.append('slug', item.slug ?? '');
+            (['tk', 'en', 'ru'] as const).forEach((l) =>
+                form.append(`description_${l}`, item[`description_${l}`] ?? ''));
+            form.append('tripadvisor_url', item.tripadvisor_url ?? '');
+            form.append('tripadvisor_rating', item.tripadvisor_rating == null ? '' : String(item.tripadvisor_rating));
+            form.append('tripadvisor_reviews', item.tripadvisor_reviews == null ? '' : String(item.tripadvisor_reviews));
+            form.append('safe_stays', item.safe_stays ? '1' : '0');
             [...AMENITIES, ...INCLUDED].forEach(({ key }) =>
                 form.append(key, item[key] ? '1' : '0'));
             if (item.file) form.append('image', item.file);
@@ -178,11 +203,11 @@ const Hotels = () => {
 
             if (item.isNew) {
                 const res = await axios.post(`${API}/api/hotels`, form, authHeader());
-                patch(item.id, { id: res.data.id, isNew: false, file: null, image: res.data.image });
+                patch(item.id, { id: res.data.id, isNew: false, file: null, image: res.data.image, slug: res.data.slug });
                 setMessage({ id: res.data.id, text: t('hotels.added'), ok: true });
             } else {
                 const res = await axios.put(`${API}/api/hotels/${item.id}`, form, authHeader());
-                patch(item.id, { file: null, image: res.data.image ?? item.image });
+                patch(item.id, { file: null, image: res.data.image ?? item.image, slug: res.data.slug ?? item.slug });
                 setMessage({ id: item.id, text: t('common.saved'), ok: true });
             }
         } catch (err) {
@@ -207,6 +232,53 @@ const Hotels = () => {
             }
         }
         setItems((prev) => prev.filter((it) => it.id !== item.id));
+    };
+
+    /*
+     * Фото страницы отеля в общем списке не приходят — их отдаёт только
+     * выдача одного отеля. Подгружаем при первом раскрытии карточки: держать
+     * в памяти фото всех двенадцати отелей ради одного открытого незачем.
+     */
+    const loadGallery = async (item: Hotel) => {
+        if (item.isNew || item.gallery !== undefined) return;
+        try {
+            const res = await axios.get(`${API}/api/hotels/${item.id}`, authHeader());
+            patch(item.id, { gallery: Array.isArray(res.data.gallery) ? res.data.gallery : [] });
+        } catch {
+            patch(item.id, { gallery: [] });
+        }
+    };
+
+    /** Файлы уходят по одному: сбой на одном не отменяет остальные. */
+    const addPhotos = async (item: Hotel, files: FileList | null) => {
+        if (!files?.length) return;
+        setUploadingId(item.id); setMessage(null);
+        const added: { id: number; image: string }[] = [];
+        let failed = 0;
+        for (const file of Array.from(files)) {
+            const form = new FormData();
+            form.append('image', file);
+            try {
+                const res = await axios.post(`${API}/api/hotels/${item.id}/gallery`, form, authHeader());
+                added.push({ id: res.data.id, image: res.data.image });
+            } catch {
+                failed += 1;
+            }
+        }
+        setItems((prev) => prev.map((it) =>
+            it.id === item.id ? { ...it, gallery: [...(it.gallery ?? []), ...added] } : it));
+        setUploadingId(null);
+        if (failed) setMessage({ id: item.id, text: t('hotels.err.gallery'), ok: false });
+    };
+
+    const removePhoto = async (item: Hotel, photoId: number) => {
+        try {
+            await axios.delete(`${API}/api/hotels/gallery/${photoId}`, authHeader());
+            setItems((prev) => prev.map((it) =>
+                it.id === item.id ? { ...it, gallery: (it.gallery ?? []).filter((p) => p.id !== photoId) } : it));
+        } catch {
+            setMessage({ id: item.id, text: t('hotels.err.delete'), ok: false });
+        }
     };
 
     if (loading) return <p className="p-10">{t('common.loading')}</p>;
@@ -254,6 +326,9 @@ const Hotels = () => {
                     <details
                         key={item.id}
                         open={item.isNew}
+                        onToggle={(e) => {
+                            if ((e.currentTarget as HTMLDetailsElement).open) loadGallery(item);
+                        }}
                         className="bg-white border border-gray-200 rounded-md"
                     >
                         <summary className="cursor-pointer px-4 py-3 font-semibold flex justify-between items-center gap-4">
@@ -330,6 +405,84 @@ const Hotels = () => {
                                 />
                             </div>
 
+                            <div>
+                                <label className="block text-sm font-semibold mb-1">{t('hotels.slug')}</label>
+                                <input
+                                    type="text"
+                                    value={item.slug ?? ''}
+                                    onChange={(e) => patch(item.id, { slug: e.target.value })}
+                                    placeholder="grand-turkmen-hotel"
+                                    className={field}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">
+                                    {t('hotels.slugHint')}
+                                    {!item.isNew && item.slug && (
+                                        <>
+                                            {' '}
+                                            <a
+                                                href={`${SITE}/ru/hotels/${item.slug}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-tileMid underline"
+                                            >
+                                                {t('hotels.openPage')}
+                                            </a>
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-semibold mb-1">
+                                    {t('hotels.description')} · {LANGS.find((l) => l.code === lang)?.label}
+                                </label>
+                                <textarea
+                                    rows={6}
+                                    value={item[`description_${lang}`] ?? ''}
+                                    onChange={(e) => patch(item.id, { [`description_${lang}`]: e.target.value })}
+                                    className={field}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">{t('hotels.descriptionHint')}</p>
+                            </div>
+
+                            <fieldset className="rounded-md border border-sand p-3">
+                                <legend className="px-1 text-sm font-semibold">{t('hotels.tripadvisor')}</legend>
+                                <div className="flex flex-wrap gap-3">
+                                    <div className="min-w-[16rem] flex-1">
+                                        <label className="block text-xs text-gray-600 mb-1">{t('hotels.tripadvisorUrl')}</label>
+                                        <input
+                                            type="url"
+                                            value={item.tripadvisor_url ?? ''}
+                                            onChange={(e) => patch(item.id, { tripadvisor_url: e.target.value })}
+                                            placeholder="https://www.tripadvisor.com/Hotel_Review-…"
+                                            className={field}
+                                        />
+                                    </div>
+                                    <div className="w-24">
+                                        <label className="block text-xs text-gray-600 mb-1">{t('hotels.tripadvisorRating')}</label>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={item.tripadvisor_rating ?? ''}
+                                            onChange={(e) => patch(item.id, { tripadvisor_rating: e.target.value })}
+                                            placeholder="4,5"
+                                            className={field}
+                                        />
+                                    </div>
+                                    <div className="w-28">
+                                        <label className="block text-xs text-gray-600 mb-1">{t('hotels.tripadvisorReviews')}</label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={item.tripadvisor_reviews ?? ''}
+                                            onChange={(e) => patch(item.id, { tripadvisor_reviews: e.target.value })}
+                                            className={field}
+                                        />
+                                    </div>
+                                </div>
+                                <p className="text-xs text-gray-500 mt-2">{t('hotels.tripadvisorHint')}</p>
+                            </fieldset>
+
                             <div className="flex flex-wrap gap-8">
                                 <div>
                                     <p className="text-sm font-semibold mb-2">{t('hotels.amenities')}</p>
@@ -362,6 +515,20 @@ const Hotels = () => {
                                         ))}
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Утверждение про отель, а не удобство: показываем только
+                                там, где редактор за него ручается. См. миграцию 028. */}
+                            <div>
+                                <label className="flex items-center gap-2 text-sm font-semibold">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(item.safe_stays)}
+                                        onChange={(e) => patch(item.id, { safe_stays: e.target.checked ? 1 : 0 })}
+                                    />
+                                    {t('hotels.safeStays')}
+                                </label>
+                                <p className="text-xs text-gray-500 mt-1 ml-6">{t('hotels.safeStaysHint')}</p>
                             </div>
 
                             <div>
@@ -400,6 +567,55 @@ const Hotels = () => {
                                         )}
                                     </div>
                                 </div>
+                            </div>
+
+                            <div>
+                                <p className="text-sm font-semibold mb-1">{t('hotels.gallery')}</p>
+                                <p className="text-xs text-gray-500 mb-2">{t('hotels.galleryHint')}</p>
+                                {item.isNew ? (
+                                    <p className="text-sm text-gray-600">{t('hotels.gallerySaveFirst')}</p>
+                                ) : (
+                                    <>
+                                        {(item.gallery ?? []).length === 0 && (
+                                            <p className="text-sm text-gray-500 mb-2">{t('hotels.galleryEmpty')}</p>
+                                        )}
+                                        <ul className="mb-3 flex flex-wrap gap-2">
+                                            {(item.gallery ?? []).map((photo) => (
+                                                <li key={photo.id} className="relative">
+                                                    <img
+                                                        src={imageUrl(photo.image)}
+                                                        alt=""
+                                                        className="h-20 w-28 rounded border border-sand object-cover"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removePhoto(item, photo.id)}
+                                                        aria-label={t('hotels.removePhoto')}
+                                                        title={t('hotels.removePhoto')}
+                                                        className="absolute right-1 top-1 rounded bg-white/90 p-1 text-brick shadow"
+                                                    >
+                                                        <TrashIcon className="size-4" />
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            multiple
+                                            disabled={uploadingId === item.id}
+                                            onChange={(e) => {
+                                                addPhotos(item, e.target.files);
+                                                // Тот же файл можно будет выбрать снова.
+                                                e.target.value = '';
+                                            }}
+                                            className={`${field} bg-white`}
+                                        />
+                                        {uploadingId === item.id && (
+                                            <p className="text-xs text-gray-500 mt-1">{t('hotels.galleryUploading')}</p>
+                                        )}
+                                    </>
+                                )}
                             </div>
 
                             <div className="flex items-center gap-4 border-t border-gray-200 pt-4">

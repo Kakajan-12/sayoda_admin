@@ -5,6 +5,7 @@ import axios from "axios";
 
 import { useState, useEffect } from 'react';
 import SlugField from '@/components/form/SlugField';
+import RegionSelect from '@/components/form/RegionSelect';
 import { useRouter } from 'next/navigation';
 import TipTapEditor from '@/components/form/TipTapEditor';
 
@@ -28,6 +29,7 @@ const AddBlog = () => {
     const [catId, setCatId] = useState('');
     const [cats, setCats] = useState<{ id: number }[]>([]);
     const [destId, setDestId] = useState('');
+    const [regionId, setRegionId] = useState('');
     const [dests, setDests] = useState<{ id: number }[]>([]);
 
     const router = useRouter();
@@ -79,6 +81,7 @@ const AddBlog = () => {
         formData.append('slug', slug);
         formData.append('blog_cat_id', catId);
         formData.append('destination_id', destId);
+        formData.append('region_id', regionId);
 
         try {
             const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/blogs`, {
@@ -190,6 +193,8 @@ const AddBlog = () => {
                         </select>
                         <p className="mt-1 text-xs text-gray-500">{t('blogs.countryHint')}</p>
                     </div>
+
+                    <RegionSelect destinationId={destId} value={regionId} onChange={setRegionId} />
 
                     <div>
                         <label className="mb-1 block text-sm font-medium text-inkMuted">

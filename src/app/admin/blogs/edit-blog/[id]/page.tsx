@@ -3,6 +3,7 @@ import { useT, useAdminLocale } from "@/lib/i18n/LocaleProvider";
 import { optionLabel } from "@/components/form/optionLabel";
 import React, { useEffect, useState } from 'react';
 import SlugField from '@/components/form/SlugField';
+import RegionSelect from '@/components/form/RegionSelect';
 import TabsBar from '@/components/ui/TabsBar';
 import GalleryPanel from '@/components/ui/GalleryPanel';
 import { useParams, useRouter } from 'next/navigation';
@@ -41,6 +42,8 @@ interface BlogData {
     blog_cat_id: string;
     /** Страна статьи. Тоже строкой и по той же причине. */
     destination_id: string;
+    /** Регион страны — велаят. Строкой по той же причине. */
+    region_id: string;
 }
 
 const EditBlog = () => {
@@ -61,7 +64,8 @@ const EditBlog = () => {
         seo_title_ru: '',
         image: '',
         blog_cat_id: '',
-        destination_id: ''
+        destination_id: '',
+        region_id: ''
     });
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [tab, setTab] = useState<'main' | 'gallery'>('main');
@@ -126,6 +130,7 @@ const EditBlog = () => {
                         // ругается в консоль.
                         blog_cat_id: rawData.blog_cat_id == null ? '' : String(rawData.blog_cat_id),
                         destination_id: rawData.destination_id == null ? '' : String(rawData.destination_id),
+                        region_id: rawData.region_id == null ? '' : String(rawData.region_id),
                     });
 
                     setLoading(false);
@@ -159,6 +164,7 @@ const EditBlog = () => {
             formData.append('slug', data.slug ?? '');
             formData.append('blog_cat_id', String(data.blog_cat_id ?? ''));
             formData.append('destination_id', String(data.destination_id ?? ''));
+            formData.append('region_id', String(data.region_id ?? ''));
             formData.append('title_tk', data.title_tk);
             formData.append('text_tk', data.text_tk);
             formData.append('title_en', data.title_en);
@@ -282,6 +288,12 @@ const EditBlog = () => {
                     </select>
                     <p className="mt-1 text-xs text-gray-500">{t('blogs.countryHint')}</p>
                 </div>
+
+                <RegionSelect
+                    destinationId={data.destination_id ?? ''}
+                    value={data.region_id ?? ''}
+                    onChange={(value) => setData((prev) => ({ ...prev, region_id: value }))}
+                />
                 {data.image && (
                     <div className="mb-4">
                         <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.currentImage')}</label>

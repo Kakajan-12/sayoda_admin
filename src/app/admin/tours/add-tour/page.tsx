@@ -37,6 +37,13 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 
 const BASES = ['title', 'seo_title', 'text', 'destination', 'duration', 'lang'] as const;
 
+/**
+ * Метки карточки — тот же закрытый список, что проверяет бэкенд. Другое
+ * значение он молча заменит на «без метки».
+ */
+const BADGES = ['bestseller', 'best_price', 'new'] as const;
+
+
 /** Пустые значения всех языковых полей: title_tk, title_en, … */
 const emptyTexts = () => {
     const out: Record<string, string> = {};
@@ -58,6 +65,9 @@ const AddTour = () => {
     const [placeId, setPlaceId] = useState('');
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [mapEmbed, setMapEmbed] = useState('');
+    const [groupSize, setGroupSize] = useState('');
+    const [badge, setBadge] = useState('');
+    const [videoUrl, setVideoUrl] = useState('');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
@@ -98,6 +108,9 @@ const AddTour = () => {
             body.append('tour_cat_id', catId);
             body.append('location_id', placeId);
             body.append('map_embed', mapEmbed);
+            body.append('group_size', groupSize);
+            body.append('badge', badge);
+            body.append('video_url', videoUrl);
             for (const [key, value] of Object.entries(texts)) body.append(key, value);
             if (imageFile) body.append('image', imageFile);
 
@@ -201,6 +214,34 @@ const AddTour = () => {
                             onChange={(on) => setPopular(on ? '1' : '0')}
                         />
                     </FieldRow>
+
+                    <FieldRow>
+                        <Field label={t('form.groupSize')} hint={t('form.groupSizeHint')}>
+                            <input
+                                type="text"
+                                maxLength={40}
+                                value={groupSize}
+                                onChange={(e) => setGroupSize(e.target.value)}
+                                placeholder="1–12"
+                                className={inputClass}
+                            />
+                        </Field>
+
+                        <Field label={t('form.badge')} hint={t('form.badgeHint')}>
+                            <select
+                                value={badge}
+                                onChange={(e) => setBadge(e.target.value)}
+                                className={inputClass}
+                            >
+                                <option value="">{t('form.badgeNone')}</option>
+                                {BADGES.map((badge) => (
+                                    <option key={badge} value={badge}>
+                                        {t(`form.badge.${badge}`)}
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+                    </FieldRow>
                 </FormSection>
 
                 <FormSection title={t('form.sectionImages')}>
@@ -211,6 +252,16 @@ const AddTour = () => {
                             value={mapEmbed}
                             onChange={(e) => setMapEmbed(e.target.value)}
                             placeholder="https://www.google.com/maps/d/u/0/embed?mid=…"
+                            className={inputClass}
+                        />
+                    </Field>
+
+                    <Field label={t('form.videoUrl')} hint={t('form.videoUrlHint')}>
+                        <input
+                            type="url"
+                            value={videoUrl}
+                            onChange={(e) => setVideoUrl(e.target.value)}
+                            placeholder="https://www.youtube.com/watch?v=…"
                             className={inputClass}
                         />
                     </Field>

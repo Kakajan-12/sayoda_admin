@@ -6,13 +6,14 @@ import {
     LuMails,
 } from "react-icons/lu";
 import { VscFeedback, VscTypeHierarchySub } from "react-icons/vsc";
+import { HiOutlineUserGroup } from "react-icons/hi";
 import { PiReadCvLogo } from "react-icons/pi";
 import { IoLocationSharp } from "react-icons/io5";
 import { FaPhoneSquareAlt } from "react-icons/fa";
 import { MdTour, MdHotel, MdLocationCity } from "react-icons/md";
 import { IoMdCheckmarkCircleOutline, IoIosCloseCircleOutline } from "react-icons/io";
 import { TbCategoryFilled } from "react-icons/tb";
-import { FaLocationDot, FaEarthAsia } from "react-icons/fa6";
+import { FaLocationDot, FaEarthAsia, FaMapLocationDot } from "react-icons/fa6";
 import { RiLinksLine, RiQuestionAnswerLine } from "react-icons/ri";
 import type { DictKey } from "./i18n/dictionary";
 
@@ -55,8 +56,10 @@ export const navGroups: NavGroup[] = [
         links: [
             { href: '/admin/banner', labelKey: 'nav.banner', icon: LuImage },
             { href: '/admin/destinations', labelKey: 'nav.destinations', icon: FaEarthAsia },
+            { href: '/admin/regions', labelKey: 'nav.regions', icon: FaMapLocationDot },
             { href: '/admin/faq', labelKey: 'nav.faq', icon: RiQuestionAnswerLine },
             { href: '/admin/testimonials', labelKey: 'nav.testimonials', icon: VscFeedback },
+            { href: '/admin/team', labelKey: 'nav.team', icon: HiOutlineUserGroup },
         ],
     },
     {

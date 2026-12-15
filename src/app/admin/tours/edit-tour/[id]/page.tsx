@@ -51,6 +51,9 @@ type TourData = {
     lang_tk: string; lang_en: string; lang_ru: string;
     image: string;
     map_embed: string;
+    group_size: string;
+    badge: string;
+    video_url: string;
     price: number;
     tour_type_id: number;
     tour_cat_id: number;
@@ -66,11 +69,18 @@ const EMPTY: TourData = {
     duration_tk: '', duration_en: '', duration_ru: '',
     lang_tk: '', lang_en: '', lang_ru: '',
     image: '', map_embed: '', price: 0,
+    group_size: '', badge: '', video_url: '',
     tour_type_id: 0, tour_cat_id: 0, location_id: 0,
 };
 
 /** Поля, которые раньше редактировались в rich-редакторе и потому хранят «<p>3</p>». */
 const PLAIN_FIELDS = ['title', 'seo_title', 'destination', 'duration', 'lang'] as const;
+
+/**
+ * Метки карточки — тот же закрытый список, что проверяет бэкенд. Другое
+ * значение он молча заменит на «без метки».
+ */
+const BADGES = ['bestseller', 'best_price', 'new'] as const;
 
 /**
  * Multer пишет абсолютный путь внутри контейнера, часть старых записей —
@@ -144,6 +154,11 @@ const EditTour = () => {
                     ...EMPTY,
                     ...cleaned,
                     map_embed: row.map_embed ?? '',
+                    // Поля новые, у старых туров в базе NULL: в поле ввода
+                    // он превратился бы в строку «null».
+                    group_size: row.group_size ?? '',
+                    badge: row.badge ?? '',
+                    video_url: row.video_url ?? '',
                     popular: Number(row.popular),
                 } as TourData);
             })
@@ -170,6 +185,9 @@ const EditTour = () => {
             body.append('tour_cat_id', String(data.tour_cat_id));
             body.append('location_id', String(data.location_id));
             body.append('map_embed', data.map_embed ?? '');
+            body.append('group_size', data.group_size ?? '');
+            body.append('badge', data.badge ?? '');
+            body.append('video_url', data.video_url ?? '');
 
             for (const base of ['title', 'seo_title', 'text', 'destination', 'duration', 'lang'] as const) {
                 for (const code of LANGS) {
@@ -300,6 +318,34 @@ const EditTour = () => {
                             onChange={(on) => set({ popular: on ? 1 : 0 })}
                         />
                     </FieldRow>
+
+                    <FieldRow>
+                        <Field label={t('form.groupSize')} hint={t('form.groupSizeHint')}>
+                            <input
+                                type="text"
+                                maxLength={40}
+                                value={data.group_size}
+                                onChange={(e) => set({ group_size: e.target.value })}
+                                placeholder="1–12"
+                                className={inputClass}
+                            />
+                        </Field>
+
+                        <Field label={t('form.badge')} hint={t('form.badgeHint')}>
+                            <select
+                                value={data.badge}
+                                onChange={(e) => set({ badge: e.target.value })}
+                                className={inputClass}
+                            >
+                                <option value="">{t('form.badgeNone')}</option>
+                                {BADGES.map((badge) => (
+                                    <option key={badge} value={badge}>
+                                        {t(`form.badge.${badge}`)}
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+                    </FieldRow>
                 </FormSection>
 
                 <FormSection title={t('form.sectionImages')}>
@@ -312,6 +358,16 @@ const EditTour = () => {
                             value={data.map_embed}
                             onChange={(e) => set({ map_embed: e.target.value })}
                             placeholder="https://www.google.com/maps/d/u/0/embed?mid=…"
+                            className={inputClass}
+                        />
+                    </Field>
+
+                    <Field label={t('form.videoUrl')} hint={t('form.videoUrlHint')}>
+                        <input
+                            type="url"
+                            value={data.video_url}
+                            onChange={(e) => set({ video_url: e.target.value })}
+                            placeholder="https://www.youtube.com/watch?v=…"
                             className={inputClass}
                         />
                     </Field>
