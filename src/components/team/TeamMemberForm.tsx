@@ -156,7 +156,7 @@ export default function TeamMemberForm({ initial }: { initial: TeamMember }) {
 
             <FormSection title={t('form.sectionTexts')} hint={t('form.sectionTextsHint')}>
                 <LangTabs active={lang} onChange={setLang} />
-                {/* Все три языка остаются в разметке и просто прячутся:
+                {/* Все языки остаются в разметке и просто прячутся:
                     набранное не теряется при переключении. */}
                 {LANGS.map((code) => (
                     <div key={code} className={`space-y-4 ${code === lang ? '' : 'hidden'}`}>

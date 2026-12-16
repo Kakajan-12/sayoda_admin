@@ -1,5 +1,6 @@
 'use client'
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { CONTENT_LANG_CODES } from "@/lib/contentLangs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -24,7 +25,8 @@ import { readToken } from "@/lib/auth";
  */
 
 const API = process.env.NEXT_PUBLIC_API_URL;
-const CONTENT_LANGS = ['tk', 'en', 'ru'] as const;
+// Все языки сайта: и для поиска, и для отметок «есть ли перевод».
+const CONTENT_LANGS = CONTENT_LANG_CODES;
 
 /** Поля приходят из редактора как HTML, а в таблице нужен голый текст. */
 export const plainText = (html: unknown) =>
@@ -430,7 +432,7 @@ const ResourceList: React.FC<Props> = ({
                                         <td className="px-4 py-3">
                                             {/* Отметки показывают, где перевода нет: раньше это
                                                 выяснялось только открытием карточки. */}
-                                            <span className="flex gap-1">
+                                            <span className="flex flex-wrap gap-1">
                                                 {CONTENT_LANGS.map((code) => {
                                                     const field = columns.find((c) => c.localized)!.field;
                                                     const filled = !!plainText(row[`${field}_${code}`]);

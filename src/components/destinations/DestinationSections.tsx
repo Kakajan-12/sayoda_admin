@@ -1,5 +1,6 @@
 'use client'
 import React, { useState } from "react";
+import { CONTENT_LANG_CODES, type ContentLang, type Localized, emptyLocalized, pickLocalized } from "@/lib/contentLangs";
 import axios from "axios";
 import Image from "next/image";
 import TipTapEditor from "@/components/form/TipTapEditor";
@@ -28,28 +29,23 @@ const ICONS = [
     { value: 'flora', label: 'Лист — природа' },
 ];
 
-export interface SectionImage {
+export interface SectionImage extends Localized<'caption'> {
     id: number;
     src: string;
     sort_order: number;
-    caption_tk: string | null;
-    caption_en: string | null;
-    caption_ru: string | null;
 }
 
-export interface Section {
+export interface Section extends Localized<'title'>, Localized<'body'> {
     id: number;
     section_key: string;
     icon: string | null;
     sort_order: number;
-    title_tk: string | null; title_en: string | null; title_ru: string | null;
-    body_tk: string | null; body_en: string | null; body_ru: string | null;
     images?: SectionImage[];
     /** Раздел ещё не сохранён — у него нет id в базе. */
     isNew?: boolean;
 }
 
-type Lang = 'tk' | 'en' | 'ru';
+type Lang = ContentLang;
 
 const token = () => localStorage.getItem('auth_token');
 const authHeader = () => ({ headers: { Authorization: `Bearer ${token()}` } });
@@ -63,8 +59,7 @@ const newSection = (order: number): Section => ({
     section_key: '',
     icon: 'overview',
     sort_order: order,
-    title_tk: '', title_en: '', title_ru: '',
-    body_tk: '', body_en: '', body_ru: '',
+    ...(emptyLocalized('title', 'body') as Localized<'title'> & Localized<'body'>),
     images: [],
     isNew: true,
 });
@@ -94,8 +89,7 @@ const DestinationSections = ({ destinationId, initial }: Props) => {
                 section_key: section.section_key.trim(),
                 icon: section.icon || 'overview',
                 sort_order: section.sort_order,
-                title_tk: section.title_tk ?? '', title_en: section.title_en ?? '', title_ru: section.title_ru ?? '',
-                body_tk: section.body_tk ?? '', body_en: section.body_en ?? '', body_ru: section.body_ru ?? '',
+                ...pickLocalized(section as unknown as Record<string, unknown>, 'title', 'body'),
             };
 
             if (section.isNew) {
@@ -149,7 +143,7 @@ const DestinationSections = ({ destinationId, initial }: Props) => {
             patch(section.id, {
                 images: [...(section.images ?? []), {
                     id: res.data.id, src: res.data.src, sort_order: section.images?.length ?? 0,
-                    caption_tk: '', caption_en: '', caption_ru: '',
+                    ...(emptyLocalized('caption') as Localized<'caption'>),
                 }],
             });
         } catch {
@@ -165,9 +159,8 @@ const DestinationSections = ({ destinationId, initial }: Props) => {
             const data = new FormData();
             data.append('src', image.src);
             data.append('sort_order', String(image.sort_order));
-            data.append('caption_tk', image.caption_tk ?? '');
-            data.append('caption_en', image.caption_en ?? '');
-            data.append('caption_ru', image.caption_ru ?? '');
+            CONTENT_LANG_CODES.forEach((code) =>
+                data.append(`caption_${code}`, image[`caption_${code}`] ?? ''));
             await axios.put(
                 `${API}/api/destinations/${destinationId}/sections/${section.id}/images/${image.id}`,
                 data, authHeader());

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { type Localized, emptyLocalized } from "@/lib/contentLangs";
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import axios from 'axios';
@@ -40,15 +41,12 @@ const API = process.env.NEXT_PUBLIC_API_URL;
  * для описания, которое действительно бывает в несколько абзацев.
  */
 
-type TourData = {
+type TourTexts = Localized<'title', string> & Localized<'seo_title', string> & Localized<'text', string>
+    & Localized<'destination', string> & Localized<'duration', string> & Localized<'lang', string>;
+
+type TourData = TourTexts & {
     popular: number;
     slug: string;
-    title_tk: string; title_en: string; title_ru: string;
-    seo_title_tk: string; seo_title_en: string; seo_title_ru: string;
-    text_tk: string; text_en: string; text_ru: string;
-    destination_tk: string; destination_en: string; destination_ru: string;
-    duration_tk: string; duration_en: string; duration_ru: string;
-    lang_tk: string; lang_en: string; lang_ru: string;
     image: string;
     map_embed: string;
     group_size: string;
@@ -62,12 +60,7 @@ type TourData = {
 
 const EMPTY: TourData = {
     popular: 0, slug: '',
-    title_tk: '', title_en: '', title_ru: '',
-    seo_title_tk: '', seo_title_en: '', seo_title_ru: '',
-    text_tk: '', text_en: '', text_ru: '',
-    destination_tk: '', destination_en: '', destination_ru: '',
-    duration_tk: '', duration_en: '', duration_ru: '',
-    lang_tk: '', lang_en: '', lang_ru: '',
+    ...(emptyLocalized('title', 'seo_title', 'text', 'destination', 'duration', 'lang') as TourTexts),
     image: '', map_embed: '', price: 0,
     group_size: '', badge: '', video_url: '',
     tour_type_id: 0, tour_cat_id: 0, location_id: 0,
@@ -149,6 +142,9 @@ const EditTour = () => {
                         cleaned[key] = plainText(row[key] ?? '');
                     }
                 }
+                // У непереведённого тура описание на новых языках — NULL;
+                // редактору нужна строка.
+                for (const code of LANGS) cleaned[`text_${code}`] = row[`text_${code}`] ?? '';
 
                 setData({
                     ...EMPTY,
@@ -397,7 +393,7 @@ const EditTour = () => {
                     <LangTabs active={lang} onChange={setLang} />
 
                     {/*
-                        Все три языка остаются в разметке и просто прячутся:
+                        Все языки остаются в разметке и просто прячутся:
                         так набранный текст не теряется при переключении, а
                         редактор не перезапускается на каждом переходе.
                     */}

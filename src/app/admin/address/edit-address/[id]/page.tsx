@@ -1,5 +1,7 @@
 'use client';
 import { useAdminLocale } from "@/lib/i18n/LocaleProvider";
+import { LANGS, LangTabs, type Lang } from "@/components/form/Field";
+import { emptyLocalized } from "@/lib/contentLangs";
 import { optionLabel } from "@/components/form/optionLabel";
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -12,7 +14,8 @@ const EditAddress = () => {
     const { id } = useParams();
     const router = useRouter();
 
-    const [data, setData] = useState({ address_tk: '', address_en:'', address_ru:'', iframe: '', location_id:''});
+    const [data, setData] = useState<Record<string, string>>({ ...emptyLocalized('address'), iframe: '', location_id: '' });
+    const [lang, setLang] = useState<Lang>('ru');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [locations, setLocations] = useState<{ id: number, location_tk: string, location_en: string, location_ru: string }[]>([]);
@@ -51,9 +54,9 @@ const EditAddress = () => {
                     // rawData и перекрываем только три адресных.
                     setData({
                         ...rawData,
-                        address_tk: plainMultiline(rawData.address_tk),
-                        address_en: plainMultiline(rawData.address_en),
-                        address_ru: plainMultiline(rawData.address_ru),
+                        ...Object.fromEntries(
+                            LANGS.map((code) => [`address_${code}`, plainMultiline(rawData[`address_${code}`])]),
+                        ),
                     });
                     setLoading(false);
                 } else {
@@ -70,7 +73,7 @@ const EditAddress = () => {
         if (id) fetchData();
     }, [id]);
 
-    const handleEditorChange = (name: keyof typeof data, content: string) => {
+    const handleEditorChange = (name: string, content: string) => {
         setData((prev) => ({ ...prev, [name]: content }));
     };
 
@@ -82,9 +85,7 @@ const EditAddress = () => {
             await axios.put(
                 `${process.env.NEXT_PUBLIC_API_URL}/api/contact-address/${id}`,
                 {
-                    address_tk: data.address_tk,
-                    address_en: data.address_en,
-                    address_ru: data.address_ru,
+                    ...Object.fromEntries(LANGS.map((code) => [`address_${code}`, data[`address_${code}`] ?? ''])),
                     iframe: data.iframe,
                     location_id: data.location_id,
                 },
@@ -144,45 +145,19 @@ const EditAddress = () => {
                     </textarea>
                 </div>
 
-                <div className="tabs tabs-lift">
-                    <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.tk')} defaultChecked/>
-                    <div className="tab-content bg-base-100 border-base-300 p-6">
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">Address</label>
+                <div className="space-y-4">
+                    <LangTabs active={lang} onChange={setLang} />
+                    {LANGS.map((code) => (
+                        <div key={code} className={lang === code ? '' : 'hidden'}>
+                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('nav.address')}</label>
                             <textarea
                                 rows={3}
                                 className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                                value={data.address_tk}
-                                onChange={(e) => handleEditorChange('address_tk', e.target.value)}
+                                value={data[`address_${code}`] ?? ''}
+                                onChange={(e) => handleEditorChange(`address_${code}`, e.target.value)}
                             />
                         </div>
-                    </div>
-
-                    <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.en')}/>
-                    <div className="tab-content bg-base-100 border-base-300 p-6">
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">Address:</label>
-                            <textarea
-                                rows={3}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                                value={data.address_en}
-                                onChange={(e) => handleEditorChange('address_en', e.target.value)}
-                            />
-                        </div>
-                    </div>
-
-                    <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.ru')}/>
-                    <div className="tab-content bg-base-100 border-base-300 p-6">
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">Address:</label>
-                            <textarea
-                                rows={3}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                                value={data.address_ru}
-                                onChange={(e) => handleEditorChange('address_ru', e.target.value)}
-                            />
-                        </div>
-                    </div>
+                    ))}
                 </div>
 
                 <button

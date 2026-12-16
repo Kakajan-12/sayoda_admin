@@ -1,5 +1,7 @@
 'use client';
 import { useT, useAdminLocale } from "@/lib/i18n/LocaleProvider";
+import { LANGS, LangTabs, type Lang } from "@/components/form/Field";
+import { type Localized, emptyLocalized } from "@/lib/contentLangs";
 import { optionLabel } from "@/components/form/optionLabel";
 import React, { useEffect, useState } from 'react';
 import SlugField from '@/components/form/SlugField';
@@ -13,21 +15,14 @@ import Image from "next/image";
 import TipTapEditor from "@/components/form/TipTapEditor";
 import { plainText } from "@/components/ui/ResourceList";
 
-interface BlogData {
+type BlogTexts = Localized<'title', string> & Localized<'text', string> & Localized<'seo_title', string>;
+
+interface BlogData extends BlogTexts {
     slug: string;
-    title_tk: string;
-    text_tk: string;
-    title_en: string;
-    text_en: string;
-    title_ru: string;
-    text_ru: string;
     /**
      * Необязательный заголовок для поисковой выдачи, по одному на язык.
      * Пусто — сайт берёт в заголовок обычное название статьи.
      */
-    seo_title_tk: string;
-    seo_title_en: string;
-    seo_title_ru: string;
     /**
      * Путь к картинке. Именно image — так называется колонка в базе.
      *
@@ -53,15 +48,7 @@ const EditBlog = () => {
 
     const [data, setData] = useState<BlogData>({
         slug: '',
-        title_tk: '',
-        text_tk: '',
-        title_en: '',
-        text_en: '',
-        title_ru: '',
-        text_ru: '',
-        seo_title_tk: '',
-        seo_title_en: '',
-        seo_title_ru: '',
+        ...(emptyLocalized('title', 'text', 'seo_title') as BlogTexts),
         image: '',
         blog_cat_id: '',
         destination_id: '',
@@ -69,6 +56,7 @@ const EditBlog = () => {
     });
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [tab, setTab] = useState<'main' | 'gallery'>('main');
+    const [lang, setLang] = useState<Lang>('ru');
     const { locale } = useAdminLocale();
     const [cats, setCats] = useState<{ id: number }[]>([]);
     const [dests, setDests] = useState<{ id: number }[]>([]);
@@ -114,16 +102,12 @@ const EditBlog = () => {
                      */
                     setData({
                         slug: rawData.slug,
-                        title_tk: plainText(rawData.title_tk),
-                        text_tk: rawData.text_tk,
-                        title_en: plainText(rawData.title_en),
-                        text_en: rawData.text_en,
-                        title_ru: plainText(rawData.title_ru),
-                        text_ru: rawData.text_ru,
-                        // Поле необязательное, у старых статей в базе NULL.
-                        seo_title_tk: rawData.seo_title_tk ?? '',
-                        seo_title_en: rawData.seo_title_en ?? '',
-                        seo_title_ru: rawData.seo_title_ru ?? '',
+                        ...(Object.fromEntries(LANGS.flatMap((code) => [
+                            [`title_${code}`, plainText(rawData[`title_${code}`] ?? '')],
+                            [`text_${code}`, rawData[`text_${code}`] ?? ''],
+                            // Необязательное поле, у старых статей в базе NULL.
+                            [`seo_title_${code}`, rawData[`seo_title_${code}`] ?? ''],
+                        ])) as BlogTexts),
                         image: rawData.image ?? '',
                         // NULL из базы превращаем в пустую строку: select
                         // с value={null} React считает неуправляемым и
@@ -147,7 +131,7 @@ const EditBlog = () => {
         if (id) fetchData();
     }, [id]);
 
-    const handleEditorChange = (name: keyof BlogData, content: string) => {
+    const handleEditorChange = (name: string, content: string) => {
         setData((prev) => ({ ...prev, [name]: content }));
     };
 
@@ -165,15 +149,9 @@ const EditBlog = () => {
             formData.append('blog_cat_id', String(data.blog_cat_id ?? ''));
             formData.append('destination_id', String(data.destination_id ?? ''));
             formData.append('region_id', String(data.region_id ?? ''));
-            formData.append('title_tk', data.title_tk);
-            formData.append('text_tk', data.text_tk);
-            formData.append('title_en', data.title_en);
-            formData.append('text_en', data.text_en);
-            formData.append('title_ru', data.title_ru);
-            formData.append('seo_title_tk', data.seo_title_tk);
-            formData.append('seo_title_en', data.seo_title_en);
-            formData.append('seo_title_ru', data.seo_title_ru);
-            formData.append('text_ru', data.text_ru);
+            for (const base of ['title', 'text', 'seo_title'] as const) {
+                for (const code of LANGS) formData.append(`${base}_${code}`, data[`${base}_${code}`] ?? '');
+            }
 
             if (imageFile) {
                 formData.append('image', imageFile);
@@ -325,100 +303,40 @@ const EditBlog = () => {
                     </div>
                 </div>
 
-                <div className="tabs tabs-lift">
-                    <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.tk')} defaultChecked />
-                    <div className="tab-content bg-base-100 border-base-300 p-6">
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.title')}</label>
-
-                            <input
-                                type="text"
-                                value={data.title_tk}
-                                onChange={(e) => handleEditorChange('title_tk', e.target.value)}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                            />
-
+                <div className="space-y-4">
+                    <LangTabs active={lang} onChange={setLang} />
+                    {/* Все языки остаются в разметке и только прячутся: набранный
+                        текст не теряется при переключении вкладки. */}
+                    {LANGS.map((code) => (
+                        <div key={code} className={lang === code ? '' : 'hidden'}>
+                            <div className="mb-4">
+                                <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.title')}</label>
+                                <input
+                                    type="text"
+                                    value={data[`title_${code}`] ?? ''}
+                                    onChange={(e) => handleEditorChange(`title_${code}`, e.target.value)}
+                                    className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
+                                />
+                            </div>
+                            <div className="mb-4">
+                                <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.seoTitle')}</label>
+                                <input
+                                    type="text"
+                                    value={data[`seo_title_${code}`] ?? ''}
+                                    onChange={(e) => handleEditorChange(`seo_title_${code}`, e.target.value)}
+                                    className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
+                                />
+                                <p className="mt-1 text-xs text-gray-500">{t('form.seoTitleHint')}</p>
+                            </div>
+                            <div className="mb-4">
+                                <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.text')}</label>
+                                <TipTapEditor
+                                    content={data[`text_${code}`] ?? ''}
+                                    onChange={(content) => handleEditorChange(`text_${code}`, content)}
+                                />
+                            </div>
                         </div>
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.seoTitle')}</label>
-                            <input
-                                type="text"
-                                value={data.seo_title_tk}
-                                onChange={(e) => handleEditorChange('seo_title_tk', e.target.value)}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                            />
-                            <p className="mt-1 text-xs text-gray-500">{t('form.seoTitleHint')}</p>
-                        </div>
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.text')}</label>
-                            <TipTapEditor
-                                content={data.text_tk}
-                                onChange={(content) => handleEditorChange('text_tk', content)}
-                            />
-                        </div>
-                    </div>
-
-                    <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.en')} />
-                    <div className="tab-content bg-base-100 border-base-300 p-6">
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.title')}</label>
-                            <input
-                                type="text"
-                                value={data.title_en}
-                                onChange={(e) => handleEditorChange('title_en', e.target.value)}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                            />
-                        </div>
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.seoTitle')}</label>
-                            <input
-                                type="text"
-                                value={data.seo_title_en}
-                                onChange={(e) => handleEditorChange('seo_title_en', e.target.value)}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                            />
-                            <p className="mt-1 text-xs text-gray-500">{t('form.seoTitleHint')}</p>
-                        </div>
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.text')}</label>
-                            <TipTapEditor
-                                content={data.text_en}
-                                onChange={(content) => handleEditorChange('text_en', content)}
-
-                            />
-                        </div>
-                    </div>
-
-                    <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.ru')} />
-                    <div className="tab-content bg-base-100 border-base-300 p-6">
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.title')}</label>
-                            <input
-                                type="text"
-                                value={data.title_ru}
-                                onChange={(e) => handleEditorChange('title_ru', e.target.value)}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                            />
-                        </div>
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.seoTitle')}</label>
-                            <input
-                                type="text"
-                                value={data.seo_title_ru}
-                                onChange={(e) => handleEditorChange('seo_title_ru', e.target.value)}
-                                className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                            />
-                            <p className="mt-1 text-xs text-gray-500">{t('form.seoTitleHint')}</p>
-                        </div>
-                        <div className="mb-4">
-                            <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.text')}</label>
-                            <TipTapEditor
-                                content={data.text_ru}
-                                onChange={(content) => handleEditorChange('text_ru', content)}
-
-                            />
-                        </div>
-                    </div>
+                    ))}
                 </div>
 
                 <button

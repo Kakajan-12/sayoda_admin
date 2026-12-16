@@ -1,5 +1,6 @@
 'use client'
 import { useT } from "@/lib/i18n/LocaleProvider";
+import { CONTENT_LANGS, CONTENT_LANG_CODES, type ContentLang, type Localized, emptyLocalized } from "@/lib/contentLangs";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -20,12 +21,10 @@ import { TrashIcon } from "@heroicons/react/16/solid";
  * в одном отеле откатывает правки во всех.
  */
 
-interface Hotel {
+interface Hotel extends Localized<'name'>, Localized<'address'>, Partial<Localized<'description'>> {
     id: number;
     city_id: number | null;
     sort_order: number;
-    name_tk: string | null; name_en: string | null; name_ru: string | null;
-    address_tk: string | null; address_en: string | null; address_ru: string | null;
     image: string | null;
     /** Категория отеля 1–5; null — не указана. Не оценка гостей. */
     stars: number | null;
@@ -39,7 +38,6 @@ interface Hotel {
     safe_stays?: number;
     book_url: string | null;
     slug?: string | null;
-    description_tk?: string | null; description_en?: string | null; description_ru?: string | null;
     tripadvisor_url?: string | null;
     tripadvisor_rating?: number | string | null;
     tripadvisor_reviews?: number | string | null;
@@ -51,19 +49,15 @@ interface Hotel {
     file?: File | null;
 }
 
-interface City {
+interface City extends Localized<'name'> {
     id: number;
     destination_id: number;
-    name_tk: string | null; name_en: string | null; name_ru: string | null;
 }
 
-type Lang = 'tk' | 'en' | 'ru';
+type Lang = ContentLang;
 
-const LANGS: { code: Lang; label: string }[] = [
-    { code: 'ru', label: 'Русский' },
-    { code: 'en', label: 'English' },
-    { code: 'tk', label: 'Türkmençe' },
-];
+// Языки — из общего списка админки, см. lib/contentLangs.
+const LANGS = CONTENT_LANGS;
 
 type FlagKey =
     | 'breakfast' | 'kids_play_area' | 'parking' | 'wifi'
@@ -90,8 +84,7 @@ const emptyItem = (order: number): Hotel => ({
     id: -Date.now(),
     city_id: null,
     sort_order: order,
-    name_tk: '', name_en: '', name_ru: '',
-    address_tk: '', address_en: '', address_ru: '',
+    ...(emptyLocalized('name', 'address', 'description') as Localized<'name'> & Localized<'address'> & Localized<'description'>),
     image: null,
     stars: null,
     breakfast: 0, kids_play_area: 0, parking: 0, wifi: 0,
@@ -99,7 +92,6 @@ const emptyItem = (order: number): Hotel => ({
     safe_stays: 0,
     book_url: '',
     slug: '',
-    description_tk: '', description_en: '', description_ru: '',
     tripadvisor_url: '', tripadvisor_rating: '', tripadvisor_reviews: '',
     gallery: [],
     isNew: true,
@@ -181,14 +173,14 @@ const Hotels = () => {
             form.append('city_id', String(item.city_id));
             form.append('sort_order', String(item.sort_order));
             (['name', 'address'] as const).forEach((field) => {
-                (['tk', 'en', 'ru'] as const).forEach((l) => {
+                CONTENT_LANG_CODES.forEach((l) => {
                     form.append(`${field}_${l}`, item[`${field}_${l}`] ?? '');
                 });
             });
             form.append('stars', item.stars ? String(item.stars) : '');
             form.append('book_url', item.book_url ?? '');
             form.append('slug', item.slug ?? '');
-            (['tk', 'en', 'ru'] as const).forEach((l) =>
+            CONTENT_LANG_CODES.forEach((l) =>
                 form.append(`description_${l}`, item[`description_${l}`] ?? ''));
             form.append('tripadvisor_url', item.tripadvisor_url ?? '');
             form.append('tripadvisor_rating', item.tripadvisor_rating == null ? '' : String(item.tripadvisor_rating));
@@ -292,7 +284,7 @@ const Hotels = () => {
                     <h2 className="text-xl font-bold text-ink">{t('nav.hotels')}</h2>
                     <p className="mt-1 text-sm text-inkMuted">{t('hotels.intro')}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm text-inkMuted">{t('faq.langLabel')}</span>
                     {LANGS.map((l) => (
                         <button

@@ -1,5 +1,6 @@
 'use client'
 import { useT } from "@/lib/i18n/LocaleProvider";
+import { CONTENT_LANGS, type ContentLang, type Localized, emptyLocalized, pickLocalized } from "@/lib/contentLangs";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -18,7 +19,7 @@ import { TrashIcon } from "@heroicons/react/16/solid";
  * общая отправка означала бы, что опечатка в одном откатывает правки во всех.
  */
 
-interface FaqItem {
+interface FaqItem extends Localized<'question'>, Localized<'answer'> {
     id: number;
     sort_order: number;
     /**
@@ -29,24 +30,18 @@ interface FaqItem {
      * страны — только на главной.
      */
     destination_id: number | null;
-    question_tk: string | null; question_en: string | null; question_ru: string | null;
-    answer_tk: string | null; answer_en: string | null; answer_ru: string | null;
     /** Ещё не сохранён — id в базе нет. */
     isNew?: boolean;
 }
 
-interface Destination {
+interface Destination extends Localized<'name'> {
     id: number;
-    name_tk: string | null; name_en: string | null; name_ru: string | null;
 }
 
-type Lang = 'tk' | 'en' | 'ru';
+type Lang = ContentLang;
 
-const LANGS: { code: Lang; label: string }[] = [
-    { code: 'ru', label: 'Русский' },
-    { code: 'en', label: 'English' },
-    { code: 'tk', label: 'Türkmençe' },
-];
+// Языки — из общего списка админки, см. lib/contentLangs.
+const LANGS = CONTENT_LANGS;
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -56,8 +51,7 @@ const emptyItem = (order: number): FaqItem => ({
     // По умолчанию общий: страну выбирают осознанно, а вопрос, случайно
     // приписанный не той стране, потом ищут по всем пяти визовым страницам.
     destination_id: null,
-    question_tk: '', question_en: '', question_ru: '',
-    answer_tk: '', answer_en: '', answer_ru: '',
+    ...(emptyLocalized('question', 'answer') as Localized<'question'> & Localized<'answer'>),
     isNew: true,
 });
 
@@ -117,8 +111,7 @@ const Faq = () => {
             const payload = {
                 sort_order: item.sort_order,
                 destination_id: item.destination_id,
-                question_tk: item.question_tk ?? '', question_en: item.question_en ?? '', question_ru: item.question_ru ?? '',
-                answer_tk: item.answer_tk ?? '', answer_en: item.answer_en ?? '', answer_ru: item.answer_ru ?? '',
+                ...pickLocalized(item as unknown as Record<string, unknown>, 'question', 'answer'),
             };
             if (item.isNew) {
                 const res = await axios.post(`${API}/api/faq`, payload, authHeader());
@@ -161,7 +154,7 @@ const Faq = () => {
                     <h2 className="text-xl font-bold text-ink">{t('nav.faq')}</h2>
                     <p className="mt-1 text-sm text-inkMuted">{t('faq.intro')}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm text-inkMuted">{t('faq.langLabel')}</span>
                     {LANGS.map((l) => (
                         <button

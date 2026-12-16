@@ -7,6 +7,7 @@
  * «Достопримечательности» страны; статья выбирает регион в своей форме.
  */
 import { useT } from "@/lib/i18n/LocaleProvider";
+import { CONTENT_LANGS, type ContentLang, type Localized, emptyLocalized, pickLocalized } from "@/lib/contentLangs";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -17,18 +18,16 @@ import { TrashIcon } from "@heroicons/react/16/solid";
  * них уходить на отдельную форму и возвращаться незачем.
  */
 
-interface Region {
+interface Region extends Localized<'name'> {
     id: number;
     destination_id: number | null;
-    name_tk: string | null; name_en: string | null; name_ru: string | null;
     sort_order: number;
     /** Ещё не сохранён — id в базе нет. */
     isNew?: boolean;
 }
 
-interface Destination {
+interface Destination extends Localized<'name'> {
     id: number;
-    name_tk: string | null; name_en: string | null; name_ru: string | null;
 }
 
 interface Article {
@@ -36,20 +35,17 @@ interface Article {
     region_id: number | null;
 }
 
-type Lang = 'tk' | 'en' | 'ru';
+type Lang = ContentLang;
 
-const LANGS: { code: Lang; label: string }[] = [
-    { code: 'ru', label: 'Русский' },
-    { code: 'en', label: 'English' },
-    { code: 'tk', label: 'Türkmençe' },
-];
+// Языки — из общего списка админки, см. lib/contentLangs.
+const LANGS = CONTENT_LANGS;
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
 const emptyItem = (order: number): Region => ({
     id: -Date.now(), // временный ключ для React до первого сохранения
     destination_id: null,
-    name_tk: '', name_en: '', name_ru: '',
+    ...(emptyLocalized('name') as Localized<'name'>),
     sort_order: order,
     isNew: true,
 });
@@ -112,7 +108,7 @@ const Regions = () => {
             const payload = {
                 destination_id: item.destination_id,
                 sort_order: item.sort_order,
-                name_tk: item.name_tk ?? '', name_en: item.name_en ?? '', name_ru: item.name_ru ?? '',
+                ...pickLocalized(item as unknown as Record<string, unknown>, 'name'),
             };
             if (item.isNew) {
                 const res = await axios.post(`${API}/api/regions`, payload, authHeader());
@@ -172,7 +168,7 @@ const Regions = () => {
                     <h2 className="text-xl font-bold text-ink">{t('nav.regions')}</h2>
                     <p className="mt-1 text-sm text-inkMuted">{t('regions.intro')}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm text-inkMuted">{t('faq.langLabel')}</span>
                     {LANGS.map((l) => (
                         <button

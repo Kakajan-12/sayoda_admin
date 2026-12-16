@@ -19,6 +19,20 @@ import type { NextConfig } from "next";
  * Политика жёстче, чем на сайте: здесь нет ни чата, ни счётчика, ни карт —
  * нужен только собственный домен и API.
  */
+/*
+ * Адрес API для connect-src и img-src берётся из той же переменной, что
+ * и в коде. На боевом сайте это https://api.sayodatravel.com — заголовок
+ * прежний. А локальная сборка против локального бэкенда раньше не могла
+ * сделать ни одного запроса: политика пускала только боевой адрес.
+ */
+const API_ORIGIN = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL || "").origin;
+  } catch {
+    return "https://api.sayodatravel.com";
+  }
+})();
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Админку нельзя вкладывать в iframe вообще
@@ -37,8 +51,8 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self' data:",
-      "img-src 'self' data: blob: https://api.sayodatravel.com",
-      "connect-src 'self' https://api.sayodatravel.com",
+      `img-src 'self' data: blob: ${API_ORIGIN}`,
+      `connect-src 'self' ${API_ORIGIN}`,
       "form-action 'self'",
       "base-uri 'self'",
       "object-src 'none'",

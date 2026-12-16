@@ -1,5 +1,6 @@
 'use client'
 import React from "react";
+import { CONTENT_LANGS, type Localized, emptyLocalized } from "@/lib/contentLangs";
 import TipTapEditor from "@/components/form/TipTapEditor";
 
 /**
@@ -10,28 +11,21 @@ import TipTapEditor from "@/components/form/TipTapEditor";
  * списки и таблицы, ради которых раздел и существует.
  */
 
-export interface DestinationForm {
+type DestinationTexts = Localized<'name', string> & Localized<'hero_title', string>
+    & Localized<'intro', string> & Localized<'visa', string>;
+
+export type DestinationForm = DestinationTexts & {
     slug: string;
     sort_order: string;
-    name_tk: string; name_en: string; name_ru: string;
-    hero_title_tk: string; hero_title_en: string; hero_title_ru: string;
-    intro_tk: string; intro_en: string; intro_ru: string;
-    visa_tk: string; visa_en: string; visa_ru: string;
-}
+};
 
 export const EMPTY_DESTINATION: DestinationForm = {
     slug: '', sort_order: '0',
-    name_tk: '', name_en: '', name_ru: '',
-    hero_title_tk: '', hero_title_en: '', hero_title_ru: '',
-    intro_tk: '', intro_en: '', intro_ru: '',
-    visa_tk: '', visa_en: '', visa_ru: '',
+    ...(emptyLocalized('name', 'hero_title', 'intro', 'visa') as DestinationTexts),
 };
 
-export const DESTINATION_LANGS: { code: 'tk' | 'en' | 'ru'; label: string }[] = [
-    { code: 'tk', label: 'Türkmençe' },
-    { code: 'en', label: 'English' },
-    { code: 'ru', label: 'Русский' },
-];
+// Языки — из общего списка админки, см. lib/contentLangs.
+export const DESTINATION_LANGS = CONTENT_LANGS;
 
 interface Props {
     value: DestinationForm;

@@ -1,5 +1,7 @@
 'use client';
 import { useAdminLocale } from "@/lib/i18n/LocaleProvider";
+import { LANGS, LangTabs, type Lang } from "@/components/form/Field";
+import { emptyLocalized } from "@/lib/contentLangs";
 import { optionLabel } from "@/components/form/optionLabel";
 
 import { useState, useEffect } from 'react';
@@ -9,9 +11,8 @@ const AddAddress = () => {
     const { locale, t } = useAdminLocale();
     const [isClient, setIsClient] = useState(false);
     const [iframe, setIframe] = useState('');
-    const [address_tk, setAddressTk] = useState('');
-    const [address_en, setAddressEn] = useState('');
-    const [address_ru, setAddressRu] = useState('');
+    const [address, setAddress] = useState<Record<string, string>>(() => emptyLocalized('address'));
+    const [lang, setLang] = useState<Lang>('ru');
     const [location_id, setLocationId] = useState('');
     const [locations, setLocations] = useState<{ id: number, location_tk: string, location_en: string, location_ru: string }[]>([]);
 
@@ -60,9 +61,7 @@ const AddAddress = () => {
                     Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify({
-                    address_tk,
-                    address_en,
-                    address_ru,
+                    ...address,
                     iframe,
                     location_id: locId
                 }),
@@ -71,9 +70,7 @@ const AddAddress = () => {
             if (response.ok) {
                 const data = await response.json();
                 console.log('Data added successfully!', data);
-                setAddressTk('');
-                setAddressEn('');
-                setAddressRu('');
+                setAddress(emptyLocalized('address'));
                 setIframe('');
                 setLocationId('');
                 router.push('/admin/address');
@@ -131,46 +128,20 @@ const AddAddress = () => {
 
                 {isClient && (
                     <>
-                        <div className="tabs tabs-lift">
-                            <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.tk')}
-                                   defaultChecked/>
-                            <div className="tab-content bg-base-100 border-base-300 p-6">
-                                <div className="mb-4">
-                                    <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.title')}</label>
+                        <div className="mb-4 space-y-4">
+                            <LangTabs active={lang} onChange={setLang} />
+                            {LANGS.map((code) => (
+                                <div key={code} className={lang === code ? '' : 'hidden'}>
+                                    <label className="mb-1 block text-sm font-medium text-inkMuted">{t('nav.address')}</label>
                                     <textarea
                                         rows={3}
                                         className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                                        value={address_tk}
-                                        onChange={(e) => setAddressTk(e.target.value)}
+                                        value={address[`address_${code}`] ?? ''}
+                                        onChange={(e) =>
+                                            setAddress((prev) => ({ ...prev, [`address_${code}`]: e.target.value }))}
                                     />
                                 </div>
-                            </div>
-
-                            <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.en')}/>
-                            <div className="tab-content bg-base-100 border-base-300 p-6">
-                                <div className="mb-4">
-                                    <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.title')}</label>
-                                    <textarea
-                                        rows={3}
-                                        className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                                        value={address_en}
-                                        onChange={(e) => setAddressEn(e.target.value)}
-                                    />
-                                </div>
-                            </div>
-
-                            <input type="radio" name="my_tabs_3" className="tab" aria-label={t('lang.ru')}/>
-                            <div className="tab-content bg-base-100 border-base-300 p-6">
-                                <div className="mb-4">
-                                    <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.title')}</label>
-                                    <textarea
-                                        rows={3}
-                                        className="w-full rounded-md border border-sand bg-white px-3 py-2 text-ink outline-none transition focus:border-tileLight"
-                                        value={address_ru}
-                                        onChange={(e) => setAddressRu(e.target.value)}
-                                    />
-                                </div>
-                            </div>
+                            ))}
                         </div>
                     </>
                 )}

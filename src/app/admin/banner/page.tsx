@@ -1,5 +1,6 @@
 'use client'
 import { useT } from "@/lib/i18n/LocaleProvider";
+import { CONTENT_LANGS, type Localized, emptyLocalized } from "@/lib/contentLangs";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios, { AxiosError } from "axios";
@@ -16,27 +17,21 @@ import Image from "next/image";
  * в h1, подпись — внутри кнопки, разметка там не нужна и сломала бы вёрстку.
  */
 
-interface Banner {
+type BannerTexts = Localized<'title', string> & Localized<'subtitle', string> & Localized<'button_text', string>;
+
+interface Banner extends BannerTexts {
     image: string | null;
-    title_tk: string; title_en: string; title_ru: string;
-    subtitle_tk: string; subtitle_en: string; subtitle_ru: string;
-    button_text_tk: string; button_text_en: string; button_text_ru: string;
     button_link: string;
 }
 
 const EMPTY: Banner = {
     image: null,
-    title_tk: '', title_en: '', title_ru: '',
-    subtitle_tk: '', subtitle_en: '', subtitle_ru: '',
-    button_text_tk: '', button_text_en: '', button_text_ru: '',
+    ...(emptyLocalized('title', 'subtitle', 'button_text') as BannerTexts),
     button_link: '/tours',
 };
 
-const LANGS: { code: 'en' | 'ru' | 'tk'; label: string }[] = [
-    { code: 'en', label: 'English' },
-    { code: 'ru', label: 'Русский' },
-    { code: 'tk', label: 'Türkmençe' },
-];
+// Языки — из общего списка админки, см. lib/contentLangs.
+const LANGS = CONTENT_LANGS;
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 

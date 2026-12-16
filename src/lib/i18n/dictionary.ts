@@ -240,8 +240,8 @@ export const dictionary = {
     'form.sectionImages': { ru: 'Картинки', en: 'Images' },
     'form.sectionTexts': { ru: 'Тексты', en: 'Texts' },
     'form.sectionTextsHint': {
-        ru: 'Заполните все три языка: сайт показывает перевод того языка, который выбрал посетитель',
-        en: 'Fill in all three languages: the site shows the visitor the language they picked',
+        ru: 'Туркменский, английский и русский обязательны. Немецкий, итальянский, китайский и японский — по возможности: без перевода посетитель увидит английский текст',
+        en: 'Turkmen, English and Russian are required. German, Italian, Chinese and Japanese are optional: without a translation the visitor sees the English text',
     },
     'form.notSet': { ru: 'Не выбрано', en: 'Not selected' },
     'form.replaceImage': { ru: 'Заменить файл. Не выбран — остаётся прежний', en: 'Replace the file. None chosen — the current one stays' },
@@ -257,6 +257,15 @@ export const dictionary = {
     'lang.tk': { ru: 'Туркменский', en: 'Turkmen' },
     'lang.en': { ru: 'Английский', en: 'English' },
     'lang.ru': { ru: 'Русский', en: 'Russian' },
+    'dict.needName': { ru: 'Заполните название: {lang}', en: 'Fill in the name: {lang}' },
+    'lang.de': { ru: 'Немецкий', en: 'German' },
+    'lang.it': { ru: 'Итальянский', en: 'Italian' },
+    'lang.zh': { ru: 'Китайский', en: 'Chinese' },
+    'lang.ja': { ru: 'Японский', en: 'Japanese' },
+    'lang.optionalHint': {
+        ru: 'Необязательно: пока поле пустое, на сайте на этом языке показывается английский текст.',
+        en: 'Optional: while this field is empty, the site shows the English text in this language.',
+    },
 
     // ─── шапка ───
     'top.session': { ru: 'Сеанс до', en: 'Session until' },

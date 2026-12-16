@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from "react";
+import { emptyLocalized } from "@/lib/contentLangs";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { Field, FormSection, LANGS, inputClass } from "@/components/form/Field";
@@ -34,11 +35,9 @@ export default function TourItemForm({
     const router = useRouter();
     const isEdit = Boolean(id);
 
-    const [data, setData] = useState({
+    const [data, setData] = useState<Record<string, string>>({
         sort_order: '0',
-        text_tk: '',
-        text_en: '',
-        text_ru: '',
+        ...emptyLocalized('text'),
     });
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
@@ -54,9 +53,9 @@ export default function TourItemForm({
                     sort_order: String(row.sort_order ?? 0),
                     // Перенесённые записи уже без разметки, но чистим и здесь:
                     // строка могла попасть в базу из старой формы с редактором.
-                    text_tk: plainText(row.text_tk ?? ''),
-                    text_en: plainText(row.text_en ?? ''),
-                    text_ru: plainText(row.text_ru ?? ''),
+                    ...Object.fromEntries(
+                        LANGS.map((code) => [`text_${code}`, plainText(row[`text_${code}`] ?? '')]),
+                    ),
                 });
             })
             .catch(() => setError(t('common.error')))

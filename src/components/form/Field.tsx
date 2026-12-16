@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useT } from "@/lib/i18n/LocaleProvider";
+import { isExtraLang } from "@/lib/contentLangs";
 
 /**
  * Примитивы формы админки.
@@ -120,7 +121,11 @@ export function FormSection({
     );
 }
 
-export const LANGS = ['tk', 'en', 'ru'] as const;
+/*
+ * Языки вкладок. Первые три — исходные языки сайта; немецкий, итальянский,
+ * китайский и японский добавлены позже и необязательны (см. lib/contentLangs).
+ */
+export const LANGS = ['tk', 'en', 'ru', 'de', 'it', 'zh', 'ja'] as const;
 export type Lang = (typeof LANGS)[number];
 
 /**
@@ -144,7 +149,8 @@ export function LangTabs({
     const t = useT();
 
     return (
-        <div role="tablist" className="flex gap-1 border-b border-sand">
+        <div>
+        <div role="tablist" className="flex flex-wrap gap-1 border-b border-sand">
             {LANGS.map((lang) => {
                 const current = lang === active;
                 return (
@@ -164,6 +170,13 @@ export function LangTabs({
                     </button>
                 );
             })}
+        </div>
+        {/* На вкладках добавленных языков напоминаем, что поле можно не
+            заполнять: иначе редактор решит, что без перевода запись не
+            сохранится, и бросит правку. */}
+        {isExtraLang(active) && (
+            <p className="mt-2 text-xs text-inkMuted">{t('lang.optionalHint')}</p>
+        )}
         </div>
     );
 }

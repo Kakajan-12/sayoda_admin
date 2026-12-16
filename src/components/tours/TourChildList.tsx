@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from "react";
+import { LANGS as FORM_LANGS } from "@/components/form/Field";
 import axios from "axios";
 import { LuChevronDown, LuChevronUp, LuPencil, LuPlus, LuTrash2, LuX } from "react-icons/lu";
 import TipTapEditor from "@/components/form/TipTapEditor";
@@ -31,7 +32,7 @@ export interface FieldSpec {
     name: string;
     label: string;
     kind: FieldKind;
-    /** Поле переводится на три языка. */
+    /** Поле переводится на все языки сайта. */
     localized?: boolean;
     options?: { value: string; label: string }[];
     hint?: string;
@@ -54,7 +55,8 @@ interface Props {
     hint?: string;
 }
 
-const LANGS = ['tk', 'en', 'ru'] as const;
+// Языки — общий список вкладок формы (все семь языков сайта).
+const LANGS = FORM_LANGS;
 
 export default function TourChildList({
     tourId, title, endpoint, listUrl, fields, rowLabel, ordered, hint,
