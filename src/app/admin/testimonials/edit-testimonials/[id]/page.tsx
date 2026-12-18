@@ -7,6 +7,7 @@ import { inputClass } from '@/components/form/Field';
 import { plainMultiline } from '@/components/ui/ResourceList';
 import { DocumentIcon } from "@heroicons/react/16/solid";
 import Image from "next/image";
+import { mediaUrl } from "@/lib/media";
 
 interface BlogData {
     name: string;
@@ -126,7 +127,7 @@ const EditTestimonials = () => {
                     <div className="mb-4">
                         <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.currentImage')}</label>
                         <Image
-                            src={`${process.env.NEXT_PUBLIC_API_URL}/${data.image.replace(/\\/g, '/')}`}
+                            src={mediaUrl(data.image)}
                             alt="Service"
                             width={200}
                             height={200}

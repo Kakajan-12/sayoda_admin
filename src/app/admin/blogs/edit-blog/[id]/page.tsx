@@ -12,6 +12,7 @@ import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
 import { DocumentIcon } from "@heroicons/react/16/solid";
 import Image from "next/image";
+import { mediaUrl } from "@/lib/media";
 import TipTapEditor from "@/components/form/TipTapEditor";
 import { plainText } from "@/components/ui/ResourceList";
 
@@ -276,7 +277,7 @@ const EditBlog = () => {
                     <div className="mb-4">
                         <label className="mb-1 block text-sm font-medium text-inkMuted">{t('form.currentImage')}</label>
                         <Image
-                            src={`${process.env.NEXT_PUBLIC_API_URL}/${data.image.replace('\\', '/')}`}
+                            src={mediaUrl(data.image)}
                             alt="Service"
                             width={200}
                             height={200}

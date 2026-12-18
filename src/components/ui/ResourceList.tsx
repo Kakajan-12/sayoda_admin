@@ -10,6 +10,7 @@ import { useAdminLocale } from "@/lib/i18n/LocaleProvider";
 import type { DictKey } from "@/lib/i18n/dictionary";
 import { PAGE_SIZES, usePageSize } from '@/lib/pageSize';
 import { readToken } from "@/lib/auth";
+import { mediaUrl } from "@/lib/media";
 
 /**
  * Список записей раздела.
@@ -292,9 +293,6 @@ const ResourceList: React.FC<Props> = ({
         }
     };
 
-    const imageUrl = (value: unknown) =>
-        `${API}/${String(value ?? '').replace(/\\/g, '/').replace(/^\/+/, '')}`;
-
     return (
         <div className="mx-auto max-w-7xl">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -408,7 +406,7 @@ const ResourceList: React.FC<Props> = ({
                                             ) : c.image ? (
                                                 row[c.field] ? (
                                                     <Image
-                                                        src={imageUrl(row[c.field])}
+                                                        src={mediaUrl(row[c.field])}
                                                         alt=""
                                                         width={64}
                                                         height={44}

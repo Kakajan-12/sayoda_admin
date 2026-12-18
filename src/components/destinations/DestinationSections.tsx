@@ -1,5 +1,6 @@
 'use client'
 import React, { useState } from "react";
+import { mediaUrl } from "@/lib/media";
 import { CONTENT_LANG_CODES, type ContentLang, type Localized, emptyLocalized, pickLocalized } from "@/lib/contentLangs";
 import axios from "axios";
 import Image from "next/image";
@@ -50,9 +51,14 @@ type Lang = ContentLang;
 const token = () => localStorage.getItem('auth_token');
 const authHeader = () => ({ headers: { Authorization: `Bearer ${token()}` } });
 
-/** Картинки бывают двух видов: из public фронтенда и загруженные в админке. */
+/**
+ * Картинки бывают двух видов: из public фронтенда («/images/…») и
+ * загруженные в админке. Загруженные узнаём по «uploads» в начале пути:
+ * multer пишет «/app/uploads/…» с ведущим слэшем, и раньше такой путь
+ * принимался за файл фронтенда.
+ */
 const imageUrl = (src: string) =>
-    src.startsWith('/') ? src : `${API}/${src.replace(/\\/g, '/')}`;
+    src.startsWith('/') && !/^\/(app\/)?uploads\//.test(src) ? src : mediaUrl(src);
 
 const newSection = (order: number): Section => ({
     id: -Date.now(), // временный ключ для React до первого сохранения

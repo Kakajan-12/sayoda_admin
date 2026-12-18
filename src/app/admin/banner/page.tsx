@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios, { AxiosError } from "axios";
 import Image from "next/image";
+import { mediaUrl } from "@/lib/media";
 
 /**
  * Главный баннер на первом экране сайта.
@@ -119,7 +120,7 @@ const Banner = () => {
     };
 
     const currentImage = preview
-        || (banner.image ? `${API}/${banner.image.replace(/\\/g, '/')}` : null);
+        || (banner.image ? mediaUrl(banner.image) : null);
 
     return (
         <>
